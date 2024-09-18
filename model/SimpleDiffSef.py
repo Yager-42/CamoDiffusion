@@ -291,12 +291,14 @@ class CondGaussianDiffusion(GaussianDiffusion):
         self.history = []
 
     def forward(self, img, cond_img, seg=None, extra_cond=None, *args, **kwargs):
+        # img -> gt         cond_img -> img         seg -> 破坏的gt
         b, channels, h, w = img.shape
         cond_channels = cond_img.shape[1]
         assert channels == self.channels
         assert h == w == self.image_size
         assert cond_channels == self.cond_channels
 
+        # 放缩到-1 ~ 1
         img = normalize_to_neg_one_to_one(img)
         seg = normalize_to_neg_one_to_one(seg) if seg is not None else None
         extra_cond = default(
