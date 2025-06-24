@@ -7,14 +7,19 @@ import numpy as np
 from tqdm import tqdm
 from utils.metrics import Emeasure, Smeasure, WeightedFmeasure, _cal_mae
 from utils.metrics import _prepare_data
-from tqdm.contrib.concurrent import thread_map, process_map  # or thread_map, process_map
+from tqdm.contrib.concurrent import (
+    thread_map,
+    process_map,
+)  # or thread_map, process_map
 
 SM = Smeasure()
 WFM = WeightedFmeasure()
 
 
 @numba.jit(nopython=True)
-def generate_parts_numel_combinations(fg_fg_numel, fg_bg_numel, pred_fg_numel, pred_bg_numel, gt_fg_numel, gt_size):
+def generate_parts_numel_combinations(
+    fg_fg_numel, fg_bg_numel, pred_fg_numel, pred_bg_numel, gt_fg_numel, gt_size
+):
     bg_fg_numel = gt_fg_numel - fg_fg_numel
     bg_bg_numel = pred_bg_numel - bg_fg_numel
 
@@ -37,7 +42,9 @@ def generate_parts_numel_combinations(fg_fg_numel, fg_bg_numel, pred_fg_numel, p
     return parts_numel, combinations
 
 
-def cal_em_with_cumsumhistogram(pred: np.ndarray, gt: np.ndarray, gt_fg_numel, gt_size) -> np.ndarray:
+def cal_em_with_cumsumhistogram(
+    pred: np.ndarray, gt: np.ndarray, gt_fg_numel, gt_size
+) -> np.ndarray:
     pred = (pred * 255).astype(np.uint8)
     bins = np.linspace(0, 256, 257)
     fg_fg_hist, _ = np.histogram(pred[gt], bins=bins)
@@ -63,11 +70,13 @@ def cal_em_with_cumsumhistogram(pred: np.ndarray, gt: np.ndarray, gt_fg_numel, g
         )
 
         results_parts = np.empty(shape=(4, 256), dtype=np.float64)
-        for i, (part_numel, combination) in enumerate(zip(parts_numel_w_thrs, combinations)):
+        for i, (part_numel, combination) in enumerate(
+            zip(parts_numel_w_thrs, combinations)
+        ):
             align_matrix_value = (
-                    2
-                    * (combination[0] * combination[1])
-                    / (combination[0] ** 2 + combination[1] ** 2 + np.spacing(1))
+                2
+                * (combination[0] * combination[1])
+                / (combination[0] ** 2 + combination[1] ** 2 + np.spacing(1))
             )
             enhanced_matrix_value = (align_matrix_value + 1) ** 2 / 4
             results_parts[i] = enhanced_matrix_value * part_numel
@@ -109,14 +118,14 @@ def measure_mea(mask_name):
     return sm, changeable_em, wfm, mae
 
 
-def eval(mask_path='./Dataset/TestDataset',
-         pred_path='./results',
-         dataset_name='COD10K'):
+def eval(
+    mask_path="./Dataset/TestDataset", pred_path="./results", dataset_name="COD10K"
+):
     global mask_root, pred_root
     # for dataset in ['COD10K', 'CAMO', 'CHAMELEON']:
     for dataset in [dataset_name]:
-        mask_root = os.path.join(mask_path, dataset, 'GT')
-        pred_root = os.path.join(pred_path, dataset)
+        mask_root = "COD10K-v3/Test/GT_Object"
+        pred_root = "results/COD10K"
         mask_name_list = sorted(os.listdir(mask_root))
 
         res = process_map(measure_mea, mask_name_list, max_workers=8, chunksize=4)
@@ -130,7 +139,9 @@ def eval(mask_path='./Dataset/TestDataset',
             "Smeasure": np.mean(np.array(sms, dtype=np.float64)),
             "wFmeasure": np.mean(np.array(wfms, dtype=np.float64)),
             "MAE": np.mean(np.array(maes, dtype=np.float64)),
-            "meanEm": np.mean(np.array(changeable_ems, dtype=np.float64), axis=0).mean(),
+            "meanEm": np.mean(
+                np.array(changeable_ems, dtype=np.float64), axis=0
+            ).mean(),
             "maxEm": np.mean(np.array(changeable_ems, dtype=np.float64), axis=0).max(),
         }
         print(dataset_name, ":", results)

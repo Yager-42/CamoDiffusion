@@ -2,3 +2,5 @@ COD10K-v3.zip
 COD10K-v3/
 *.pyc
 wandb
+*.pth
+results

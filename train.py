@@ -18,7 +18,7 @@ from utils.trainer import Trainer
 set_random_seed(42)
 
 
-os.environ["CUDA_VISIBLE_DEVICES"] = "1"
+os.environ["CUDA_VISIBLE_DEVICES"] = "0"
 
 
 def get_loader(cfg):
@@ -53,7 +53,7 @@ if __name__ == "__main__":
         help="None for saving in wandb folder.",
     )
     parser.add_argument("--num_epoch", type=int, default=150)
-    parser.add_argument("--batch_size", type=int, default=1)
+    parser.add_argument("--batch_size", type=int, default=4)
     parser.add_argument("--gradient_accumulate_every", type=int, default=1)
     parser.add_argument("--num_workers", type=int, default=8)
     parser.add_argument("--lr_min", type=float, default=1e-6)
@@ -62,12 +62,13 @@ if __name__ == "__main__":
 
     config_pretty(cfg)
 
-    cond_uvit = instantiate_from_config(
-        cfg.cond_uvit,
-        conditioning_klass=get_obj_from_str(cfg.cond_uvit.params.conditioning_klass),
-    )
-    model = recurse_instantiate_from_config(cfg.model, unet=cond_uvit)
-    diffusion_model = instantiate_from_config(cfg.diffusion_model, model=model)
+    # cond_uvit = instantiate_from_config(
+    #    cfg.cond_uvit,
+    #    conditioning_klass=get_obj_from_str(cfg.cond_uvit.params.conditioning_klass),
+    # )
+    # model = recurse_instantiate_from_config(cfg.model, unet=cond_uvit)
+    # diffusion_model = instantiate_from_config(cfg.diffusion_model, model=model)
+    model = instantiate_from_config(cfg.model)
 
     train_loader, test_loader = get_loader(cfg)
 
@@ -77,7 +78,7 @@ if __name__ == "__main__":
     )
 
     trainer = Trainer(
-        diffusion_model,
+        model,
         train_loader,
         test_loader,
         train_val_forward_fn=get_obj_from_str(cfg.train_val_forward_fn),
