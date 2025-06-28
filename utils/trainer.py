@@ -40,11 +40,11 @@ def cal_mae_uncertainty(gt, res, thresholding, save_to=None, n=None):
     res = F.interpolate(
         res.unsqueeze(0), size=gt.shape, mode="bilinear", align_corners=False
     )
-    res = (res - res.min()) / (res.max() - res.min() + 1e-8)
+    # res = (res - res.min()) / (res.max() - res.min() + 1e-8)
     if save_to is not None:
-        positive_certainty = res > 0.7
-        negative_certainty = res < 0.3
-        uncertainty = torch.logical_and((res < 0.7), (res > 0.3))
+        positive_certainty = res > 0.8
+        negative_certainty = res < 0.2
+        uncertainty = torch.logical_and((res < 0.8), (res > 0.2))
         pre = torch.where(positive_certainty, 1, res)
         pre = torch.where(negative_certainty, 0, pre)
         pre = torch.where(uncertainty, 2, pre)
@@ -245,7 +245,7 @@ class Trainer(object):
                 data["image_for_post"],
             )
             gt = [np.array(x, np.float32) for x in gt]
-            gt = [x / x.max() + 1e-8 for x in gt]
+            # gt = [x / x.max() + 1e-8 for x in gt]
             image = image.to(device).squeeze(1)
             out = self.train_val_forward_fn(model, image=image, verbose=False)
             res = out["pred"].detach().cpu()

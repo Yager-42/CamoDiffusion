@@ -124,7 +124,7 @@ def eval(
     global mask_root, pred_root
     # for dataset in ['COD10K', 'CAMO', 'CHAMELEON']:
     for dataset in [dataset_name]:
-        mask_root = "COD10K-v3/Test/GT_Object"
+        mask_root = "COD10K-v3/Test/Camo_GT"
         pred_root = "results/COD10K"
         mask_name_list = sorted(os.listdir(mask_root))
 
