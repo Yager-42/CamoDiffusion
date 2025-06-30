@@ -245,15 +245,16 @@ class SegRefiner(nn.Module):
 
         return outputs
 
-    def p_sample_loop(self, xs, indices, current_device, use_last_step=True):
+    def p_sample_loop(self, xs, use_last_step=True):
         res, fine_probs = [], []
         for data in xs:
             x_last, img, cur_fine_probs = data
             if cur_fine_probs is None:
                 cur_fine_probs = torch.zeros_like(x_last)
             x = x_last
+            indices = list(range(self.num_timesteps))[::-1]
             for i in indices:
-                t = torch.tensor([i] * x.shape[0], device=current_device)
+                t = torch.tensor([i] * x.shape[0])
                 last_step_flag = use_last_step and i == indices[-1]
                 model_input = torch.cat((img, x), dim=1)
                 x, cur_fine_probs = self.p_sample(model_input, cur_fine_probs, t)

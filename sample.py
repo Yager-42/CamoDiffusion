@@ -123,11 +123,11 @@ if __name__ == "__main__":
                 save_to=save_to,
             )
         else:
-            mae, _ = trainer.val_smaple(
+            mae, _ = trainer.val(
                 model=trainer.model,
                 test_data_loader=dataset,
                 accelerator=trainer.accelerator,
-                thresholding=False,
+                thresholding=True,
                 save_to=save_to,
             )
         trainer.accelerator.wait_for_everyone()

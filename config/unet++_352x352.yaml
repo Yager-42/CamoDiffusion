@@ -4,8 +4,9 @@ __base__:
   - config/dataset_352x352.yaml
 
 model:
-  name: model.myNet.pfnet.PFNet
-
+  name: model.myNet.unet++.NestedUNet
+  params:
+    num_classes: 1
 
 optimizer:
   name: torch.optim.AdamW
