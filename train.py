@@ -52,8 +52,8 @@ if __name__ == "__main__":
         default=None,
         help="None for saving in wandb folder.",
     )
-    parser.add_argument("--num_epoch", type=int, default=50)
-    parser.add_argument("--batch_size", type=int, default=12)
+    parser.add_argument("--num_epoch", type=int, default=150)
+    parser.add_argument("--batch_size", type=int, default=32)
     parser.add_argument("--gradient_accumulate_every", type=int, default=1)
     parser.add_argument("--num_workers", type=int, default=8)
     parser.add_argument("--lr_min", type=float, default=1e-6)

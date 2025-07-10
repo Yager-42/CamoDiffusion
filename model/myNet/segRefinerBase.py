@@ -8,8 +8,8 @@ import torch.nn as nn
 from model.loss import structure_loss
 
 from .CELoss import CrossEntropyLoss
-from .segRefinerBaseUnet import DenoiseUNet
 from .textureLoss import TextureL1Loss
+from ..net import net  # 导入新的net类
 
 
 def uniform_sampler(num_steps, batch_size, device):
@@ -36,22 +36,15 @@ class SegRefiner(nn.Module):
     ):
         super(SegRefiner, self).__init__()
         self.task = "instance"
-        self.denoise_model = DenoiseUNet(
-            in_channels=4,
-            out_channels=1,
-            model_channels=128,
-            num_res_blocks=2,
-            num_heads=4,
-            num_heads_upsample=-1,
-            attention_strides=(16, 32),
-            learn_time_embd=True,
-            channel_mult=(1, 1, 2, 2, 4, 4),
-            dropout=0.0,
+        # 替换DenoiseUNet为net
+        self.denoise_model = net(
+            class_num=1,  # 输出1个通道
+            mask_chans=1,  # 输入mask通道数
         )
         self.train_cfg = train_cfg
         self.test_cfg = test_cfg
         diffusion_cfg = dict(
-            betas=dict(type="linear", start=0.8, stop=0, num_timesteps=6),
+            betas=dict(type="linear", start=0.8, stop=0, num_timesteps=10),
             diff_iter=False,
         )
         self._diffusion_init(diffusion_cfg)
@@ -106,15 +99,15 @@ class SegRefiner(nn.Module):
         )
         t = uniform_sampler(self.num_timesteps, img.shape[0], current_device)
         x_t = self.q_sample(target, x_last, t, current_device)
-        z_t = torch.cat((img, x_t), dim=1)
-        pred_logits = self.denoise_model(z_t, t)
+        # net需要的输入格式：(x, timesteps, cond_img)
+        pred_logits = self.denoise_model(x_t, t, img)
         losses = dict()
         losses["loss_mask"] = structure_loss(pred_logits, target)
         # losses["loss_mask"] = self.loss_mask(pred_logits, target)
         # iou_pred = self.cal_iou(target, pred_logits)
         losses["loss_texture"] = self.loss_texture(pred_logits, target).mean()
         # losses["iou"] = iou_pred.mean()
-        loss = losses["loss_mask"] + losses["loss_texture"]  #  + losses["iou"]
+        loss = losses["loss_mask"]  # + losses["loss_texture"]  #  + losses["iou"]
         if loss == torch.nan:
             a = 1
         return loss
@@ -255,6 +248,7 @@ class SegRefiner(nn.Module):
 
         return outputs
 
+    @torch.no_grad()
     def p_sample_loop(self, xs, use_last_step=True):
         res, fine_probs = [], []
         for data in xs:
@@ -283,7 +277,11 @@ class SegRefiner(nn.Module):
         return res, fine_probs
 
     def p_sample(self, model_input, cur_fine_probs, t):
-        pred_logits = self.denoise_model(model_input, t)
+        # 从model_input中分离出img和x
+        img = model_input[:, :3, :, :]  # 假设前3个通道是图像
+        x = model_input[:, 3:, :, :]  # 剩余通道是mask
+        # 调用net的forward方法
+        pred_logits = self.denoise_model(x, t, img)
         t = t[0].item()
         x_start_fine_probs = 2 * torch.abs(pred_logits.sigmoid() - 0.5)
         beta_cumprod = self.betas_cumprod[t]
