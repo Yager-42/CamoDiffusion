@@ -5,9 +5,11 @@ import numpy as np
 
 import torch.nn as nn
 
-from CELoss import CrossEntropyLoss
-from segRefinerBaseUnet import DenoiseUNet
-from textureLoss import TextureL1Loss
+from model.loss import structure_loss
+
+from .CELoss import CrossEntropyLoss
+from .segRefinerBaseUnet import DenoiseUNet
+from .textureLoss import TextureL1Loss
 
 
 def uniform_sampler(num_steps, batch_size, device):
@@ -58,6 +60,10 @@ class SegRefiner(nn.Module):
         self.num_classes = 80
         self.step = 6
 
+    @property
+    def device(self):
+        return next(self.parameters()).device
+
     def _diffusion_init(self, diffusion_cfg):
         self.diff_iter = diffusion_cfg["diff_iter"]
         betas = diffusion_cfg["betas"]
@@ -102,12 +108,16 @@ class SegRefiner(nn.Module):
         x_t = self.q_sample(target, x_last, t, current_device)
         z_t = torch.cat((img, x_t), dim=1)
         pred_logits = self.denoise_model(z_t, t)
-        iou_pred = self.cal_iou(target, pred_logits)
         losses = dict()
-        losses["loss_mask"] = self.loss_mask(pred_logits, target)
+        losses["loss_mask"] = structure_loss(pred_logits, target)
+        # losses["loss_mask"] = self.loss_mask(pred_logits, target)
+        # iou_pred = self.cal_iou(target, pred_logits)
         losses["loss_texture"] = self.loss_texture(pred_logits, target).mean()
-        losses["iou"] = iou_pred.mean()
-        return losses
+        # losses["iou"] = iou_pred.mean()
+        loss = losses["loss_mask"] + losses["loss_texture"]  #  + losses["iou"]
+        if loss == torch.nan:
+            a = 1
+        return loss
 
     def get_train_input(
         self,
@@ -149,7 +159,7 @@ class SegRefiner(nn.Module):
         tensor_masks = []
         for bitmapmask in bitmapmasks:
             tensor_masks.append(bitmapmask)
-        tensor_masks = np.stack(tensor_masks)
+        tensor_masks = torch.stack(tensor_masks)
         tensor_masks = torch.tensor(
             tensor_masks, device=current_device, dtype=torch.float32
         )
@@ -254,7 +264,7 @@ class SegRefiner(nn.Module):
             x = x_last
             indices = list(range(self.num_timesteps))[::-1]
             for i in indices:
-                t = torch.tensor([i] * x.shape[0])
+                t = torch.tensor([i] * x.shape[0], device=x.device)
                 last_step_flag = use_last_step and i == indices[-1]
                 model_input = torch.cat((img, x), dim=1)
                 x, cur_fine_probs = self.p_sample(model_input, cur_fine_probs, t)

@@ -39,6 +39,41 @@ def base_train_val_forward(model: nn.Module, gt=None, image=None, **kwargs):
         }
 
 
+def segRefiner_train_val_forward(
+    model: nn.Module, gt=None, lastPred=None, image=None, **kwargs
+):
+    if model.training:
+        return model.module.forward_train(image, lastPred, gt)
+
+    else:
+        time_ensemble = (
+            kwargs.pop("time_ensemble") if "time_ensemble" in kwargs else False
+        )
+        gt_sizes = kwargs.pop("gt_sizes") if time_ensemble else None
+        pred, _ = model.p_sample_loop([[lastPred, image, None]])
+        pred = pred.detach().cpu()
+        if time_ensemble:
+
+            def process(i, p, gt_size):
+                p = F.interpolate(
+                    p.unsqueeze(0), size=gt_size, mode="bilinear", align_corners=False
+                )
+                p = normalize_to_01(p)
+                p_postion = (p > 0.5).float()
+                p = p_postion * p
+                return p
+
+            pred = [
+                process(index, p, gt_size)
+                for index, (p, gt_size) in enumerate(zip(pred, gt_sizes))
+            ]
+        return {
+            "image": image,
+            "pred": pred,
+            "gt": gt if gt is not None else None,
+        }
+
+
 def simple_train_val_forward(model: nn.Module, gt=None, image=None, **kwargs):
     if model.training:
         assert gt is not None and image is not None

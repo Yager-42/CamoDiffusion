@@ -1,0 +1,14 @@
+train_dataset:
+  name: dataset.data_val.PolypObj4SegRefinerDataset
+  params:
+    image_root: 'COD10K-v3/Train/CamoImage/'
+    gt_root: 'COD10K-v3/Train/Camo_GT/'
+    trainsize: 352
+
+test_dataset:
+  COD10K:
+    name: dataset.data_val.test_dataset4SegRefiner
+    params:
+      image_root: 'COD10K-v3/Test/CamoImage/'
+      gt_root: 'COD10K-v3/Test/Camo_GT/'
+      testsize: 352

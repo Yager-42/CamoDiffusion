@@ -73,7 +73,7 @@ def cal_mae(gt, res, thresholding, save_to=None, n=None):
     res = (res > 0.5).float() if thresholding else res
     res = res.cpu().numpy().squeeze()
     if save_to is not None:
-        plt.imsave(os.path.join(save_to, n), res, cmap="gray")
+        plt.imsave(os.path.join(save_to, n), res, cmap="gray", vmin=0, vmax=1)
     return np.sum(np.abs(res - gt)) * 1.0 / (gt.shape[0] * gt.shape[1])
 
 
@@ -219,7 +219,7 @@ class Trainer(object):
             for _ in range(self.cur_epoch):
                 self.scheduler.step()
         model = self.accelerator.unwrap_model(self.model)
-        model.load_state_dict(data["model"], strict=False)
+        model.load_state_dict(data["model"], strict=True)
 
     @torch.inference_mode()
     @run_on_seed
@@ -300,6 +300,119 @@ class Trainer(object):
         # mae = mae_sum / test_data_loader.dataset.size
         _best_mae = min(_best_mae, mae)
         return mae, _best_mae
+
+    @torch.inference_mode()
+    @run_on_seed
+    def val_time_sample4Refiner(
+        self, model, test_data_loader, accelerator, thresholding=False, save_to=None
+    ):
+        """
+        validation function
+        """
+        global _best_mae
+        if "_best_mae" not in globals():
+            _best_mae = 1e10
+
+        model.eval()
+        model = accelerator.unwrap_model(model)
+        device = model.device
+        maes = defaultdict(list)
+        ensemble_maes = []
+        for data in tqdm(test_data_loader, disable=not accelerator.is_main_process):
+            image, gt, lastPred, name, image_for_post = (
+                data["image"],
+                data["gt"],
+                data["lastPred"],
+                data["name"],
+                data["image_for_post"],
+            )
+            gt = [np.array(x, np.float32) for x in gt]
+            gt = [x / (x.max() + 1e-8) for x in gt]
+            image = image.to(device).squeeze(1)
+            ensem_out = self.train_val_forward_fn(
+                model,
+                image=image,
+                lastPred=lastPred,
+                verbose=False,
+            )
+            ensem_res = ensem_out["pred"]
+
+            ensemble_maes += [
+                cal_mae(g, r, thresholding, save_to, n)
+                for g, r, n in zip(gt, ensem_res, name)
+            ]
+
+        # gather all the results from different processes
+        accelerator.wait_for_everyone()
+        ensemble_maes = (
+            accelerator.gather(torch.tensor(ensemble_maes).mean().to(device))
+            .mean()
+            .item()
+        )
+
+        _best_mae = min(_best_mae, ensemble_maes)
+        return ensemble_maes, _best_mae
+
+    @torch.inference_mode()
+    @run_on_seed
+    def val_time_ensemble4Refiner(
+        self, model, test_data_loader, accelerator, thresholding=False, save_to=None
+    ):
+        """
+        validation function
+        """
+        global _best_mae
+        if "_best_mae" not in globals():
+            _best_mae = 1e10
+
+        def cal_mae(gt, res, thresholding, save_to=None, n=None):
+            res = res.cpu().numpy().squeeze()
+            if save_to is not None:
+                plt.imsave(os.path.join(save_to, n), res, cmap="gray")
+            return np.sum(np.abs(res - gt)) * 1.0 / (gt.shape[0] * gt.shape[1])
+
+        model.eval()
+        model = accelerator.unwrap_model(model)
+        device = model.device
+        maes = defaultdict(list)
+        ensemble_maes = []
+        ious = []
+        for data in tqdm(test_data_loader, disable=not accelerator.is_main_process):
+            image, gt, lastPred, name, image_for_post = (
+                data["image"],
+                data["gt"],
+                data["lastPred"],
+                data["name"],
+                data["image_for_post"],
+            )
+            gt = [np.array(x, np.float32) for x in gt]
+            gt = [x / (x.max() + 1e-8) for x in gt]
+            image = image.to(device).squeeze(1)
+            ensem_out = self.train_val_forward_fn(
+                model,
+                image=image,
+                lastPred=lastPred,
+                time_ensemble=True,
+                gt_sizes=[g.shape for g in gt],
+                verbose=False,
+            )
+            ensem_res = ensem_out["pred"]
+
+            ensemble_maes += [
+                cal_mae(g, r, thresholding, save_to, n)
+                for g, r, n in zip(gt, ensem_res, name)
+            ]
+
+        # gather all the results from different processes
+        accelerator.wait_for_everyone()
+        ensemble_maes = (
+            accelerator.gather(torch.tensor(ensemble_maes).mean().to(device))
+            .mean()
+            .item()
+        )
+
+        _best_mae = min(_best_mae, ensemble_maes)
+        return ensemble_maes, _best_mae
 
     @torch.inference_mode()
     @run_on_seed
@@ -452,7 +565,7 @@ class Trainer(object):
             # Val
             self.model.eval()
             if (epoch + 1) % 1 == 0 or (epoch >= self.train_num_epoch * 0.7):
-                mae, best_mae = self.val_time_ensemble(
+                mae, best_mae = self.val_time_ensemble4Refiner(
                     self.model, self.test_loader, accelerator
                 )
                 self.logger.info(

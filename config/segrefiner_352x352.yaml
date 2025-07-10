@@ -1,0 +1,21 @@
+project_name: CamoDiffusion
+
+__base__:
+  - config/dataset_refiner_352x352.yaml
+
+model:
+  name: model.myNet.segRefinerBase.SegRefiner
+
+
+optimizer:
+  name: torch.optim.AdamW
+  params:
+    lr: 1e-4
+
+train_val_forward_fn: "model.train_val_forward.segRefiner_train_val_forward"
+
+train_dataset:
+  name: dataset.data_val.PolypObj4SegRefinerDataset
+  params:
+    boundary_modification: False
+

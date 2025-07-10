@@ -33,7 +33,9 @@ def get_loader(cfg):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument(
-        "--checkpoint", type=str, default="wandb/latest-run/model-best.pt"
+        "--checkpoint",
+        type=str,
+        default="wandb/latest-run/model-best.pt",
     )
     parser.add_argument("--fp16", action="store_true")
     parser.add_argument("--results_folder", type=str, default="./results")
@@ -123,7 +125,8 @@ if __name__ == "__main__":
                 save_to=save_to,
             )
         else:
-            mae, _ = trainer.val(
+            mae, _ = trainer.val_time_sample4Refiner(
+                # mae, _ = trainer.val(
                 model=trainer.model,
                 test_data_loader=dataset,
                 accelerator=trainer.accelerator,

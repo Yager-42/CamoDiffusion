@@ -21,7 +21,8 @@ def add_args(parser) -> omegaconf.dictconfig.DictConfig:
             "--config",
             type=str,
             help="config file path",
-            default="config/unet++_352x352.yaml",
+            # default="config/unet++_352x352.yaml",
+            default="config/segrefiner_352x352.yaml",
         )
         parser.add_argument(
             "--set",

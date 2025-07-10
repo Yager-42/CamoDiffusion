@@ -4,9 +4,11 @@ import torch.nn as nn
 
 
 def bce_iou_loss(pred, mask):
-    weight = 1 + 5 * torch.abs(F.avg_pool2d(mask, kernel_size=31, stride=1, padding=15) - mask)
+    weight = 1 + 5 * torch.abs(
+        F.avg_pool2d(mask, kernel_size=31, stride=1, padding=15) - mask
+    )
 
-    bce = F.binary_cross_entropy_with_logits(pred, mask, reduction='none')
+    bce = F.binary_cross_entropy_with_logits(pred, mask, reduction="none")
 
     pred = torch.sigmoid(pred)
     inter = pred * mask
@@ -20,12 +22,12 @@ def bce_iou_loss(pred, mask):
 
 
 def dice_bce_loss(pred, mask):
-    bce = F.binary_cross_entropy_with_logits(pred, mask, reduction='none')
+    bce = F.binary_cross_entropy_with_logits(pred, mask, reduction="none")
 
     pred = torch.sigmoid(pred)
     inter = pred * mask
     union = pred + mask
-    iou = 1 - (2. * inter + 1) / (union + 1)
+    iou = 1 - (2.0 * inter + 1) / (union + 1)
 
     return (bce + iou).mean()
 
@@ -48,7 +50,7 @@ def tversky_loss(pred, mask, alpha=0.5, beta=0.5, gamma=2):
 
 
 def tversky_bce_loss(pred, mask, alpha=0.5, beta=0.5, gamma=2):
-    bce = F.binary_cross_entropy_with_logits(pred, mask, reduction='mean')
+    bce = F.binary_cross_entropy_with_logits(pred, mask, reduction="mean")
 
     pred = torch.sigmoid(pred)
 
@@ -91,11 +93,13 @@ class DiceLoss(nn.Module):
         target_onehot.scatter_(1, target, 1)  # (N, C, *)
 
         intersection = torch.sum(predict * target_onehot, dim=2)  # (N, C)
-        union = torch.sum(predict.pow(2), dim=2) + torch.sum(target_onehot, dim=2)  # (N, C)
+        union = torch.sum(predict.pow(2), dim=2) + torch.sum(
+            target_onehot, dim=2
+        )  # (N, C)
         ## p^2 + t^2 >= 2*p*t, target_onehot^2 == target_onehot
         dice_coef = (2 * intersection + self.smooth) / (union + self.smooth)  # (N, C)
 
-        if hasattr(self, 'weight'):
+        if hasattr(self, "weight"):
             if self.weight.type() != predict.type():
                 self.weight = self.weight.type_as(predict)
                 dice_coef = dice_coef * self.weight * C  # (N, C)
@@ -105,15 +109,18 @@ class DiceLoss(nn.Module):
 
 
 def structure_loss(pred, mask):
-    weit = 1 + 5 * torch.abs(F.avg_pool2d(mask, kernel_size=31, stride=1, padding=15) - mask)
-    wbce = F.binary_cross_entropy_with_logits(pred, mask, reduce='none')
+    weit = 1 + 5 * torch.abs(
+        F.avg_pool2d(mask, kernel_size=31, stride=1, padding=15) - mask
+    )
+    wbce = F.binary_cross_entropy_with_logits(pred, mask, reduce="none")
     wbce = (weit * wbce).sum(dim=(2, 3)) / weit.sum(dim=(2, 3))
 
-    pred = torch.sigmoid(pred)
-    inter = ((pred * mask) * weit).sum(dim=(2, 3))
-    union = ((pred + mask) * weit).sum(dim=(2, 3))
-    wiou = 1 - (inter + 1) / (union - inter + 1)
-    return (wbce + wiou).mean()
+    # pred = torch.sigmoid(pred)
+    # inter = ((pred * mask) * weit).sum(dim=(2, 3))
+    # union = ((pred + mask) * weit).sum(dim=(2, 3))
+    # wiou = 1 - (inter + 1) / (union - inter + 1)
+    # return (wbce + wiou).mean()
+    return wbce.mean()
 
 
 def cal_ual(seg_logits, seg_gts):
@@ -133,9 +140,11 @@ class Bce_iou_loss(nn.Module):
         super(Bce_iou_loss, self).__init__()
 
     def forward(self, pred, mask):
-        weight = 1 + 5 * torch.abs(F.avg_pool2d(mask, kernel_size=31, stride=1, padding=15) - mask)
+        weight = 1 + 5 * torch.abs(
+            F.avg_pool2d(mask, kernel_size=31, stride=1, padding=15) - mask
+        )
 
-        bce = F.binary_cross_entropy_with_logits(pred, mask, reduction='none')
+        bce = F.binary_cross_entropy_with_logits(pred, mask, reduction="none")
 
         pred = torch.sigmoid(pred)
         inter = pred * mask
