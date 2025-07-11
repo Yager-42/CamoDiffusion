@@ -62,13 +62,13 @@ if __name__ == "__main__":
 
     config_pretty(cfg)
 
-    # cond_uvit = instantiate_from_config(
-    #    cfg.cond_uvit,
-    #    conditioning_klass=get_obj_from_str(cfg.cond_uvit.params.conditioning_klass),
-    # )
-    # model = recurse_instantiate_from_config(cfg.model, unet=cond_uvit)
-    # diffusion_model = instantiate_from_config(cfg.diffusion_model, model=model)
-    model = instantiate_from_config(cfg.model)
+    cond_uvit = instantiate_from_config(
+        cfg.cond_uvit,
+        conditioning_klass=get_obj_from_str(cfg.cond_uvit.params.conditioning_klass),
+    )
+    model = recurse_instantiate_from_config(cfg.model, unet=cond_uvit)
+    diffusion_model = instantiate_from_config(cfg.diffusion_model, model=model)
+    # model = instantiate_from_config(cfg.model)
 
     train_loader, test_loader = get_loader(cfg)
 
@@ -78,7 +78,7 @@ if __name__ == "__main__":
     )
 
     trainer = Trainer(
-        model,
+        diffusion_model,
         train_loader,
         test_loader,
         train_val_forward_fn=get_obj_from_str(cfg.train_val_forward_fn),

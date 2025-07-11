@@ -565,7 +565,7 @@ class Trainer(object):
             # Val
             self.model.eval()
             if (epoch + 1) % 1 == 0 or (epoch >= self.train_num_epoch * 0.7):
-                mae, best_mae = self.val_time_ensemble4Refiner(
+                mae, best_mae = self.val_time_ensemble(
                     self.model, self.test_loader, accelerator
                 )
                 self.logger.info(
