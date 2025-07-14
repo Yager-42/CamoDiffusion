@@ -18,7 +18,8 @@ from utils.trainer import Trainer
 set_random_seed(42)
 
 
-os.environ["CUDA_VISIBLE_DEVICES"] = "1"
+os.environ["CUDA_VISIBLE_DEVICES"] = "0,1"
+os.environ["WANDB_MODE"] = "offline"
 
 
 def get_loader(cfg):
@@ -53,7 +54,7 @@ if __name__ == "__main__":
         help="None for saving in wandb folder.",
     )
     parser.add_argument("--num_epoch", type=int, default=150)
-    parser.add_argument("--batch_size", type=int, default=1)
+    parser.add_argument("--batch_size", type=int, default=32)
     parser.add_argument("--gradient_accumulate_every", type=int, default=1)
     parser.add_argument("--num_workers", type=int, default=8)
     parser.add_argument("--lr_min", type=float, default=1e-6)

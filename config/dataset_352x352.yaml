@@ -1,14 +1,14 @@
 train_dataset:
   name: dataset.data_val.PolypObjDataset
   params:
-    image_root: 'COD10K-v3/Train/Image/'
-    gt_root: 'COD10K-v3/Train/GT_Object/'
+    image_root: 'COD10K-v3/Train/CamoImage/'
+    gt_root: 'COD10K-v3/Train/Camo_GT/'
     trainsize: 352
 
 test_dataset:
   COD10K:
     name: dataset.data_val.test_dataset
     params:
-      image_root: 'COD10K-v3/Test/Image/'
-      gt_root: 'COD10K-v3/Test/GT_Object/'
+      image_root: 'COD10K-v3/Test/CamoImage/'
+      gt_root: 'COD10K-v3/Test/Camo_GT/'
       testsize: 352
