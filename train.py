@@ -18,7 +18,7 @@ from utils.trainer import Trainer
 set_random_seed(42)
 
 
-os.environ["CUDA_VISIBLE_DEVICES"] = "0,1"
+os.environ["CUDA_VISIBLE_DEVICES"] = "4,5"
 os.environ["WANDB_MODE"] = "offline"
 
 
@@ -63,12 +63,14 @@ if __name__ == "__main__":
 
     config_pretty(cfg)
 
-    cond_uvit = instantiate_from_config(
-        cfg.cond_uvit,
-        conditioning_klass=get_obj_from_str(cfg.cond_uvit.params.conditioning_klass),
-    )
-    model = recurse_instantiate_from_config(cfg.model, unet=cond_uvit)
-    diffusion_model = instantiate_from_config(cfg.diffusion_model, model=model)
+    # cond_uvit = instantiate_from_config(
+    #    cfg.cond_uvit,
+    #    conditioning_klass=get_obj_from_str(cfg.cond_uvit.params.conditioning_klass),
+    # )
+    # model = recurse_instantiate_from_config(cfg.model, unet=cond_uvit)
+    # diffusion_model = instantiate_from_config(cfg.diffusion_model, model=model)
+
+    model = recurse_instantiate_from_config(cfg.model)
 
     train_loader, test_loader = get_loader(cfg)
 
@@ -78,7 +80,7 @@ if __name__ == "__main__":
     )
 
     trainer = Trainer(
-        diffusion_model,
+        model,
         train_loader,
         test_loader,
         train_val_forward_fn=get_obj_from_str(cfg.train_val_forward_fn),
