@@ -36,7 +36,7 @@ if __name__ == "__main__":
     parser.add_argument(
         "--checkpoint",
         type=str,
-        default="wandb/offline-run-20250718_040638-f9ip06yx/model-best.pt",
+        default="wandb/unet++/model-best.pt",
     )
     parser.add_argument("--fp16", action="store_true")
     parser.add_argument("--results_folder", type=str, default="./results")

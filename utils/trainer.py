@@ -40,10 +40,18 @@ def cal_mae(gt, res, thresholding, save_to=None, n=None):
         res.unsqueeze(0), size=gt.shape, mode="bilinear", align_corners=False
     )
     res = (res - res.min()) / (res.max() - res.min() + 1e-8)
+    uncer = res.clone()
     res = (res > 0.5).float() if thresholding else res
     res = res.cpu().numpy().squeeze()
     if save_to is not None:
-        plt.imsave(os.path.join(save_to, n), res, cmap="gray")
+        uncer = (
+            torch.logical_and((uncer < 0.7), (uncer > 0.3))
+            .float()
+            .cpu()
+            .numpy()
+            .squeeze()
+        )
+        plt.imsave(os.path.join(save_to, n), uncer, cmap="gray")
     return np.sum(np.abs(res - gt)) * 1.0 / (gt.shape[0] * gt.shape[1])
 
 

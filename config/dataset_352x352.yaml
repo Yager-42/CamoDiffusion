@@ -9,6 +9,6 @@ test_dataset:
   COD10K:
     name: dataset.data_val.test_dataset
     params:
-      image_root: 'COD10K-v3/Train/CamoImage/'
-      gt_root: 'COD10K-v3/Train/Camo_GT/'
+      image_root: 'COD10K-v3/Test/CamoImage/'
+      gt_root: 'COD10K-v3/Test/Camo_GT/'
       testsize: 352
